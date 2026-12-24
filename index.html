@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elsewhere</title>
+<meta name="description" content="One place on Earth, every day. Guess where it is, read its short story, see it on the map, and save the places you'd actually go.">
+<meta name="theme-color" content="#0c0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Elsewhere">
+<meta property="og:title" content="Elsewhere: one place on Earth, every day">
+<meta property="og:description" content="Guess where it is, read its story, save it. Your travel list builds itself.">
+<meta property="og:type" content="website">
+<!-- tools/publish_site.sh makes this absolute from publicUrl in config.js (link previews need that). Redraw with tools/make_share_card.py. -->
+<meta property="og:image" content="https://elsewhere-daily.github.io/icons/share-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Elsewhere: Where on Earth is this?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="today">
+
+<!-- TODAY / PLACE VIEWER: the "lock screen" -->
+<section class="view" id="view-today" aria-label="Today's place">
+  <div class="photo" id="photo">
+    <div class="photo-bg" id="photo-bg"></div>
+    <img id="photo-img" alt="" decoding="async">
+  </div>
+  <div class="scrim"></div>
+  <div class="topbar">
+    <button class="chip icon-chip" id="back" hidden aria-label="Back"></button>
+    <span class="wordmark">Elsewhere</span>
+    <span class="chip" id="daychip">Day 1</span>
+  </div>
+  <div class="lock" aria-hidden="true">
+    <div class="lock-date" id="lock-date"></div>
+    <div class="lock-time" id="lock-time"></div>
+  </div>
+  <div class="caption" id="caption" aria-live="polite"></div>
+  <div class="actions" id="actions">
+    <button class="btn glass grow" data-act="story" id="btn-story"></button>
+    <button class="btn glass" data-act="save" id="btn-save" aria-pressed="false"></button>
+    <button class="btn glass" data-act="postcard" id="btn-share" aria-label="Send as a postcard"></button>
+  </div>
+</section>
+
+<!-- DISCOVER -->
+<section class="view page-view" id="view-discover" aria-label="Discover">
+  <div class="page">
+    <header class="page-head">
+      <h1>Discover</h1>
+      <p class="sub">Places you can explore any time. The coming week's mysteries stay hidden until their day.</p>
+    </header>
+    <div class="filters scroll" id="filters" role="toolbar" aria-label="Filter places"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<!-- MY MAP -->
+<section class="view page-view" id="view-map" aria-label="My map">
+  <div class="page">
+    <header class="page-head">
+      <h1>My map</h1>
+      <p class="sub" id="map-stats">Nothing saved yet</p>
+    </header>
+    <div class="map-card">
+      <canvas id="map-canvas" aria-label="World map of your saved places"></canvas>
+    </div>
+    <div class="kpis map-kpis" id="map-progress"></div>
+    <p class="map-goal" id="map-goal"></p>
+    <div class="map-actions">
+      <button class="btn primary" data-act="share-map" id="share-map">Share my map</button>
+      <a class="btn outline" href="#discover">Find more places</a>
+    </div>
+    <ul class="rows" id="map-list"></ul>
+  </div>
+</section>
+
+<!-- GET THE APP -->
+<section class="view page-view" id="view-get" aria-label="Get the app">
+  <div class="page">
+    <div class="get-hero">
+      <div class="get-copy">
+        <h1>Your phone, but a window to somewhere else.</h1>
+        <p class="lede">Elsewhere puts one extraordinary place on your home screen every morning. Tap it to see where it is and read its story. Save the ones you'd actually go to, and your travel list builds itself.</p>
+        <ol class="steps">
+          <li><b>A new place every morning</b><span>On your home screen widget and lock screen.</span></li>
+          <li><b>Tap for the story and the map</b><span>Thirty seconds, then back to your day.</span></li>
+          <li><b>Save it with one tap</b><span>Months later you have a map of where you want to go.</span></li>
+        </ol>
+      </div>
+      <div class="phones" aria-hidden="true">
+        <div class="phone lockphone"><img id="mock-lock-img" alt=""><div class="m-lock"><div class="m-date" id="mock-date"></div><div class="m-time" id="mock-time"></div></div><div class="m-notif"><b>Elsewhere</b><span id="mock-notif"></span></div></div>
+        <div class="phone homephone">
+          <div class="m-widget"><img id="mock-widget-img" alt=""><span class="m-wtxt"><small>Today</small><b id="mock-widget-name"></b></span></div>
+          <div class="m-icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="m-dock"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="get-grid">
+      <form class="panel test-only" id="waitlist" novalidate>
+        <h2>Get it first</h2>
+        <p>The iPhone app with the home screen widget is in the works. Leave your email and you'll be among the first in.</p>
+        <label class="field"><span>Email</span><input id="wl-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <button class="btn primary" type="submit">Join the waitlist</button>
+        <p class="form-msg" id="wl-msg" role="status"></p>
+      </form>
+      <div class="panel" id="install">
+        <h2>Put it on your home screen</h2>
+        <div id="install-body">
+          <p><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</p>
+          <p><b>Android:</b> open it in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>.</p>
+          <p class="muted">It opens full screen like an app, with today's place waiting.</p>
+        </div>
+      </div>
+      <div class="panel" id="follow">
+        <h2>Follow along</h2>
+        <p>A new place that doesn't look real, every day.</p>
+        <p class="handle" id="social-handle"></p>
+        <div class="social-links" id="social-links"></div>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <p class="test-only">Test build. To learn what's working, this site records anonymous taps and survey answers on the computer hosting it. Nothing is sold or shared.</p>
+      <p class="public-only">Early preview. Your saved places stay on this phone: Elsewhere has no accounts and sends no analytics. The fonts and the satellite map load from Google, and every photo is credited in its place's story.</p>
+      <p><a href="privacy.html">Privacy</a> · <a href="support.html">Help</a> · <span class="test-only"><a href="#studio">Content studio</a> · <a href="#stats">Test results</a> · </span><button class="linkbtn" data-act="reset">Reset this device</button></p>
+    </footer>
+  </div>
+</section>
+
+<!-- STATS (host computer only) -->
+<section class="view page-view" id="view-stats" aria-label="Test results">
+  <div class="page">
+    <header class="page-head">
+      <h1>Test results</h1>
+      <p class="sub" id="stats-sub">Loading…</p>
+    </header>
+    <div id="stats-body"></div>
+  </div>
+</section>
+
+<!-- STUDIO: make TikTok / Reels frames -->
+<section class="view page-view" id="view-studio" aria-label="Content studio">
+  <div class="page">
+    <header class="page-head">
+      <h1>Content studio</h1>
+      <p class="sub">Make the daily post. Pick a place and a frame, download it, and drop it into TikTok, Reels or Shorts.</p>
+    </header>
+    <div class="studio">
+      <div class="studio-controls panel">
+        <label class="field"><span>Place</span><select id="st-place"></select></label>
+        <fieldset class="seg" id="st-kind">
+          <legend>Frame</legend>
+          <label><input type="radio" name="kind" value="hook" checked><span>1 · Hook</span></label>
+          <label><input type="radio" name="kind" value="reveal"><span>2 · Reveal</span></label>
+          <label><input type="radio" name="kind" value="postcard"><span>Postcard</span></label>
+        </fieldset>
+        <div class="studio-btns">
+          <a class="btn primary" id="st-download" href="#studio" download>Download PNG</a>
+          <button class="btn outline" data-act="copy-studio">Copy caption</button>
+        </div>
+        <label class="field"><span>Caption</span><textarea id="st-caption" rows="7"></textarea></label>
+      </div>
+      <div class="studio-preview"><canvas id="st-canvas" aria-label="Frame preview"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<nav class="tabs" id="tabs" aria-label="Main">
+  <a href="#today" data-tab="today"><span class="ti" data-icon="sun"></span>Today</a>
+  <a href="#discover" data-tab="discover" id="tab-discover"><span class="ti" data-icon="grid"></span>Discover</a>
+  <a href="#map" data-tab="map"><span class="ti" data-icon="globe"></span>My map<em class="badge" id="badge" hidden></em></a>
+  <a href="#get" data-tab="get"><span class="ti" data-icon="phone"></span>Get app</a>
+</nav>
+
+<!-- STORY SHEET -->
+<div class="backdrop" id="backdrop" data-act="close"></div>
+<aside class="sheet" id="sheet" aria-hidden="true" aria-label="Story and map">
+  <div id="sheet-body"></div>
+</aside>
+
+<!-- MODAL (postcards, share images) -->
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-label="Share">
+  <div class="modal-card">
+    <button class="icon-btn modal-x" data-act="close-modal" aria-label="Close"></button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div class="onboard" id="onboard" hidden>
+  <div class="ob-bg" id="ob-bg"></div>
+  <div class="ob-step" id="ob-1">
+    <span class="wordmark big">Elsewhere</span>
+    <h1>One place on Earth, every day.</h1>
+    <p>Picture it as your lock screen. Tap to find out where it is, read its story, and save the places you'd actually go. Your travel list builds itself.</p>
+    <button class="btn light wide" data-act="ob-next">Show me today's place</button>
+  </div>
+  <div class="ob-step" id="ob-2" hidden>
+    <h2>Pick 3 places you'd go tomorrow</h2>
+    <p>They start your map. You can change them any time.</p>
+    <div class="ob-grid" id="ob-grid"></div>
+    <button class="btn light wide" data-act="ob-done" id="ob-done">Start my map</button>
+    <button class="linkbtn light" data-act="ob-skip">Skip</button>
+  </div>
+</div>
+
+<!-- TESTER SURVEY -->
+<div class="survey" id="survey" hidden role="dialog" aria-label="Quick question">
+  <button class="icon-btn survey-x" data-act="survey-close" aria-label="Close"></button>
+  <div id="survey-body"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="data/places.js"></script>
+<script src="data/schedule.js"></script>
+<script src="data/photos.js"></script>
+<script src="data/world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
